@@ -15,9 +15,9 @@ from langchain_community.vectorstores.utils import DistanceStrategy
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 EMBEDDING_MODEL = "models/gemini-embedding-001"
 
-DEFAULT_CHUNK_SIZE = 1000
+DEFAULT_CHUNK_SIZE = 1800
 
-DEFAULT_CHUNK_OVERLAP = 180
+DEFAULT_CHUNK_OVERLAP = 200
 
 DEFAULT_TOP_K = 4
 
@@ -289,15 +289,10 @@ def build_vector_store(
     chunk_overlap: int = DEFAULT_CHUNK_OVERLAP
 ) -> tuple[FAISS, dict]:
     """
-    Build a FAISS index from multiple PDFs.
-
-    Uses normalized vectors so that squared
-    Euclidean distance can be converted into
-    cosine similarity.
-
-    Returns:
-        vector_store, indexing_stats
+    Build a FAISS index from multiple PDFs with rate-limit safe batching.
     """
+    import time
+
     documents, extraction_stats = (
         extract_pdf_documents(pdf_files)
     )
@@ -307,14 +302,31 @@ def build_vector_store(
         chunk_overlap=chunk_overlap
     )
     embeddings = get_embeddings(api_key)
-    vector_store = FAISS.from_documents(
-        documents=chunks,
-        embedding=embeddings,
-        normalize_L2=True,
-        distance_strategy=(
-            DistanceStrategy.EUCLIDEAN_DISTANCE
-        )
-    )
+
+    vector_store = None
+    batch_size = 40
+
+    for i in range(0, len(chunks), batch_size):
+        batch = chunks[i : i + batch_size]
+        for attempt in range(3):
+            try:
+                if vector_store is None:
+                    vector_store = FAISS.from_documents(
+                        documents=batch,
+                        embedding=embeddings,
+                        normalize_L2=True,
+                        distance_strategy=(
+                            DistanceStrategy.EUCLIDEAN_DISTANCE
+                        )
+                    )
+                else:
+                    vector_store.add_documents(batch)
+                break
+            except Exception as exc:
+                if ("429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)) and attempt < 2:
+                    time.sleep(62)
+                    continue
+                raise
 
     stats = {
         **extraction_stats,
