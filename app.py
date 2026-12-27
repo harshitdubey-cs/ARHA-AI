@@ -753,7 +753,7 @@ def show_pdf_studio():
                             user_id=user_id,
                             title=auto_name or "PDF Workspace"
                         )
-                        workspace_id = ws["id"] if isinstance(ws, dict) else int(ws)
+                        workspace_id = ws.get("workspace_id") or ws.get("id") if isinstance(ws, dict) else int(ws)
                         st.session_state.pdf_workspace_id = workspace_id
                         st.session_state.pdf_workspace_owner = user_id
 
@@ -1557,31 +1557,16 @@ def show_sidebar(user):
                 session_id = str(session["session_id"])
                 title = session.get("title") or "New Conversation"
 
-                if len(title) > 19:
-                    title = title[:19] + "..."
+                if len(title) > 23:
+                    title = title[:23] + "..."
 
-                c_chat, c_del = st.columns([4.5, 1])
-                with c_chat:
-                    if st.button(
-                        f"💬 {title}",
-                        key=f"history_{session_id}",
-                        use_container_width=True
-                    ):
-                        load_chat(session_id)
-                        st.rerun()
-                with c_del:
-                    if st.button(
-                        "🗑️",
-                        key=f"del_chat_{session_id}",
-                        use_container_width=True
-                    ):
-                        db_manager.delete_chat_session(
-                            user_id=user_id,
-                            session_id=session_id
-                        )
-                        if st.session_state.chat_session_id == session_id:
-                            st.session_state.chat_session_id = None
-                        st.rerun()
+                if st.button(
+                    f"💬 {title}",
+                    key=f"history_{session_id}",
+                    use_container_width=True
+                ):
+                    load_chat(session_id)
+                    st.rerun()
 
         st.divider()
 
@@ -1602,31 +1587,16 @@ def show_sidebar(user):
                 ws_id = ws["id"]
                 ws_title = ws.get("title") or "PDF Workspace"
 
-                if len(ws_title) > 19:
-                    ws_title = ws_title[:19] + "..."
+                if len(ws_title) > 23:
+                    ws_title = ws_title[:23] + "..."
 
-                c_ws, c_ws_del = st.columns([4.5, 1])
-                with c_ws:
-                    if st.button(
-                        f"📄 {ws_title}",
-                        key=f"side_ws_{ws_id}",
-                        use_container_width=True
-                    ):
-                        load_pdf_workspace(ws_id)
-                        st.rerun()
-                with c_ws_del:
-                    if st.button(
-                        "🗑️",
-                        key=f"del_ws_{ws_id}",
-                        use_container_width=True
-                    ):
-                        db_manager.delete_pdf_workspace(
-                            user_id=user_id,
-                            workspace_id=ws_id
-                        )
-                        if st.session_state.pdf_workspace_id == ws_id:
-                            st.session_state.pdf_workspace_id = None
-                        st.rerun()
+                if st.button(
+                    f"📄 {ws_title}",
+                    key=f"side_ws_{ws_id}",
+                    use_container_width=True
+                ):
+                    load_pdf_workspace(ws_id)
+                    st.rerun()
 
         st.divider()
 
