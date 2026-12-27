@@ -8,10 +8,8 @@ from typing import Any
 
 import pymupdf
 
-
 class GradingError(Exception):
     """Raised when answer-sheet grading fails."""
-
 
 DEFAULT_VISION_MODEL = os.getenv(
     "ARHA_VISION_MODEL", "gemini-2.5-flash"
@@ -20,15 +18,12 @@ DEFAULT_VISION_MODEL = os.getenv(
 MAX_PDF_PAGES = 12
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
-
 def _get_api_key(api_key: str | None = None) -> str:
     try:
         import rag_engine
         return rag_engine.resolve_google_api_key(api_key)
     except ValueError as exc:
         raise GradingError(str(exc)) from exc
-
-
 
 def _validate_questions(questions: list[dict[str, Any]]) -> list[dict]:
     if not isinstance(questions, list) or not questions:
@@ -77,7 +72,6 @@ def _validate_questions(questions: list[dict[str, Any]]) -> list[dict]:
 
     return cleaned
 
-
 def _extract_json(text: str) -> dict:
     if not text:
         raise GradingError("Gemini returned an empty response.")
@@ -104,7 +98,6 @@ def _extract_json(text: str) -> dict:
         raise GradingError("Grading response must be a JSON object.")
 
     return result
-
 
 def _build_grading_prompt(
     questions: list[dict],
@@ -173,7 +166,6 @@ Return ONLY valid JSON in this exact structure:
 Use numeric values for marks and boolean values for final_answer_correct.
 """
 
-
 def _prepare_pdf_pages(pdf_bytes: bytes) -> list[tuple[bytes, str]]:
     try:
         document = pymupdf.open(stream=pdf_bytes, filetype="pdf")
@@ -200,7 +192,6 @@ def _prepare_pdf_pages(pdf_bytes: bytes) -> list[tuple[bytes, str]]:
     finally:
         document.close()
 
-
 def _prepare_image(image_bytes: bytes, label: str = "Answer sheet") -> list:
     if not image_bytes:
         raise GradingError("The uploaded image is empty.")
@@ -222,7 +213,6 @@ def _prepare_image(image_bytes: bytes, label: str = "Answer sheet") -> list:
         raise GradingError("Only PNG, JPEG and WEBP images are supported.")
 
     return [(image_bytes, label, mime_type)]
-
 
 def _grade_images(
     pages: list[tuple[bytes, str, str]],
@@ -269,7 +259,6 @@ def _grade_images(
 
     result = _extract_json(response.text or "")
     return _validate_grading_result(result, questions, step_marking)
-
 
 def _validate_grading_result(
     result: dict,
@@ -341,7 +330,6 @@ def _validate_grading_result(
         ),
     }
 
-
 def grade_answer_sheet(
     image_bytes: bytes,
     questions: list[dict],
@@ -360,7 +348,6 @@ def grade_answer_sheet(
         pages, cleaned_questions, step_marking,
         api_key, model, teacher_instructions,
     )
-
 
 def grade_submission(
     file_bytes: bytes,

@@ -11,7 +11,6 @@ from pathlib import Path
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Optional, Any
-# CONFIGURATION
 BASE_DIR = Path(__file__).resolve().parent
 
 DATA_DIR = Path(
@@ -26,12 +25,10 @@ PBKDF2_ITERATIONS = 600_000
 SALT_LENGTH = 32
 
 MAX_PDF_BYTES = 50 * 1024 * 1024
-# COMMON HELPERS
 def utc_now() -> str:
     """Return timezone-aware UTC timestamp."""
 
     return datetime.now(timezone.utc).isoformat()
-
 
 def serialize_json(value: Any) -> str:
     """Safely serialize Python data."""
@@ -41,7 +38,6 @@ def serialize_json(value: Any) -> str:
         ensure_ascii=False,
         default=str
     )
-
 
 def deserialize_json(value: Optional[str], default=None):
     """Safely deserialize JSON."""
@@ -54,13 +50,11 @@ def deserialize_json(value: Optional[str], default=None):
     except (json.JSONDecodeError, TypeError):
         return default
 
-
 def ensure_database_directory():
     """Create required storage directories."""
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     PDF_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
-
 
 def normalize_subject(subject: str) -> tuple[str, str]:
     """Return display name and normalized subject key."""
@@ -78,7 +72,6 @@ def normalize_subject(subject: str) -> tuple[str, str]:
 
     return display_name, display_name.casefold()
 
-
 def safe_filename_extension(filename: str) -> str:
     """Return a safe extension without trusting the filename."""
 
@@ -88,7 +81,6 @@ def safe_filename_extension(filename: str) -> str:
         raise ValueError("Only PDF documents are supported.")
 
     return ".pdf"
-# DATABASE CONNECTION
 @contextmanager
 def get_connection():
     """
@@ -122,7 +114,6 @@ def get_connection():
 
     finally:
         connection.close()
-# DATABASE INITIALIZATION AND MIGRATION
 def initialize_database() -> bool:
     """
     Create all tables and indexes.
@@ -149,7 +140,6 @@ def initialize_database() -> bool:
                 created_at TEXT NOT NULL
             )
         """)
-        # NORMAL AI CHAT
         conn.execute("""
             CREATE TABLE IF NOT EXISTS chat_sessions (
 
@@ -214,7 +204,6 @@ def initialize_database() -> bool:
             FROM chat_history
             GROUP BY user_id, session_id
         """)
-        # PDF WORKSPACES
         conn.execute("""
             CREATE TABLE IF NOT EXISTS pdf_workspaces (
 
@@ -287,7 +276,6 @@ def initialize_database() -> bool:
                     ON DELETE CASCADE
             )
         """)
-        # STUDENT MANAGEMENT
         conn.execute("""
             CREATE TABLE IF NOT EXISTS students (
 
@@ -314,7 +302,6 @@ def initialize_database() -> bool:
                     ON DELETE CASCADE
             )
         """)
-        # PERMANENT STUDENT-SUBJECT CHATS
         conn.execute("""
             CREATE TABLE IF NOT EXISTS student_subject_chats (
 
@@ -415,7 +402,6 @@ def initialize_database() -> bool:
                     ON DELETE CASCADE
             )
         """)
-        # AI RESPONSE CACHE
         conn.execute("""
             CREATE TABLE IF NOT EXISTS response_cache (
 
@@ -430,7 +416,6 @@ def initialize_database() -> bool:
                 expires_at TEXT
             )
         """)
-        # INDEXES
         indexes = [
 
             """
@@ -498,7 +483,6 @@ def initialize_database() -> bool:
             conn.execute(statement)
 
     return True
-# PASSWORD SECURITY
 def hash_password(password: str) -> tuple[str, str]:
     """Hash a password using PBKDF2-HMAC-SHA256."""
 
@@ -520,7 +504,6 @@ def hash_password(password: str) -> tuple[str, str]:
     )
 
     return hashed.hex(), salt.hex()
-
 
 def verify_password(
     password: str,
@@ -551,7 +534,6 @@ def verify_password(
 
     except (ValueError, TypeError):
         return False
-# USER REGISTRATION
 def register_user(
     username: str,
     email: str,
@@ -627,7 +609,6 @@ def register_user(
             "success": False,
             "message": "Database error during registration."
         }
-# USER LOGIN
 def authenticate_user(
     username_or_email: str,
     password: str
@@ -672,7 +653,6 @@ def authenticate_user(
 
     except sqlite3.Error:
         return None
-# NORMAL AI CHAT
 def create_chat_session(
     user_id: int,
     title: str = "New Chat",
@@ -709,7 +689,6 @@ def create_chat_session(
         "created_at": now
     }
 
-
 def update_chat_session_title(
     user_id: int,
     session_id: str,
@@ -730,7 +709,6 @@ def update_chat_session_title(
         ))
 
     return cursor.rowcount > 0
-
 
 def save_chat_message(
     user_id: int,
@@ -800,7 +778,6 @@ def save_chat_message(
     except sqlite3.Error:
         return False
 
-
 def get_chat_history(
     user_id: int,
     session_id: str,
@@ -824,7 +801,6 @@ def get_chat_history(
         )).fetchall()
 
     return [dict(row) for row in rows]
-
 
 def get_user_sessions(
     user_id: int,
@@ -863,7 +839,6 @@ def get_user_sessions(
 
     return [dict(row) for row in rows]
 
-
 def delete_chat_session(
     user_id: int,
     session_id: str
@@ -893,7 +868,6 @@ def delete_chat_session(
 
     except sqlite3.Error:
         return False
-# PDF WORKSPACES
 def create_pdf_workspace(
     user_id: int,
     title: str = "PDF Workspace"
@@ -925,7 +899,6 @@ def create_pdf_workspace(
         workspace_id = cursor.lastrowid
 
     return get_pdf_workspace(user_id, workspace_id)
-
 
 def get_pdf_workspace(
     user_id: int,
@@ -968,7 +941,6 @@ def get_pdf_workspace(
 
     return result
 
-
 def list_pdf_workspaces(
     user_id: int,
     limit: int = 100
@@ -1010,7 +982,6 @@ def list_pdf_workspaces(
 
     return [dict(row) for row in rows]
 
-
 def update_pdf_workspace_title(
     user_id: int,
     workspace_id: int,
@@ -1031,7 +1002,6 @@ def update_pdf_workspace_title(
         ))
 
     return cursor.rowcount > 0
-
 
 def delete_pdf_workspace(
     user_id: int,
@@ -1091,7 +1061,6 @@ def delete_pdf_workspace(
 
     except sqlite3.Error:
         return False
-# PDF DOCUMENT STORAGE
 def save_pdf_document(
     user_id: int,
     workspace_id: int,
@@ -1229,7 +1198,6 @@ def save_pdf_document(
         )
     }
 
-
 def get_pdf_document(
     user_id: int,
     workspace_id: int,
@@ -1256,7 +1224,6 @@ def get_pdf_document(
         )).fetchone()
 
     return dict(row) if row else None
-
 
 def get_pdf_file_path(
     user_id: int,
@@ -1285,7 +1252,6 @@ def get_pdf_file_path(
         return None
 
     return path
-
 
 def delete_pdf_document(
     user_id: int,
@@ -1345,7 +1311,6 @@ def delete_pdf_document(
 
     except sqlite3.Error:
         return False
-# PDF CHAT HISTORY
 def save_pdf_chat_message(
     user_id: int,
     workspace_id: int,
@@ -1408,7 +1373,6 @@ def save_pdf_chat_message(
     except sqlite3.Error:
         return False
 
-
 def get_pdf_chat_history(
     user_id: int,
     workspace_id: int,
@@ -1455,7 +1419,6 @@ def get_pdf_chat_history(
         result.append(item)
 
     return result
-# STUDENT MANAGEMENT
 def add_student(
     teacher_user_id: int,
     name: str,
@@ -1540,7 +1503,6 @@ def add_student(
             "message": "Database error while adding student."
         }
 
-
 def get_student(
     teacher_user_id: int,
     student_id: int
@@ -1558,7 +1520,6 @@ def get_student(
         )).fetchone()
 
     return dict(row) if row else None
-
 
 def list_students(
     teacher_user_id: int,
@@ -1582,7 +1543,6 @@ def list_students(
         rows = conn.execute(query, params).fetchall()
 
     return [dict(row) for row in rows]
-
 
 def update_student(
     teacher_user_id: int,
@@ -1642,7 +1602,6 @@ def update_student(
     except sqlite3.IntegrityError:
         return False
 
-
 def archive_student(
     teacher_user_id: int,
     student_id: int
@@ -1663,7 +1622,6 @@ def archive_student(
         ))
 
     return cursor.rowcount > 0
-# STUDENT SUBJECT CHATS
 def get_or_create_student_subject_chat(
     teacher_user_id: int,
     student_id: int,
@@ -1730,7 +1688,6 @@ def get_or_create_student_subject_chat(
 
     return dict(row)
 
-
 def list_student_subject_chats(
     teacher_user_id: int,
     student_id: int
@@ -1764,7 +1721,6 @@ def list_student_subject_chats(
         )).fetchall()
 
     return [dict(row) for row in rows]
-
 
 def save_subject_message(
     teacher_user_id: int,
@@ -1827,7 +1783,6 @@ def save_subject_message(
         ))
 
     return True
-
 
 def get_subject_chat_history(
     teacher_user_id: int,
@@ -2054,7 +2009,6 @@ def save_grading_record(
         "percentage": round(percentage, 2)
     }
 
-
 def get_student_grading_records(
     teacher_user_id: int,
     student_id: int,
@@ -2100,7 +2054,6 @@ def get_student_grading_records(
 
     return [dict(row) for row in rows]
 
-
 def get_grading_record(
     teacher_user_id: int,
     grading_id: int
@@ -2129,7 +2082,6 @@ def get_grading_record(
     )
 
     return result
-# AI RESPONSE CACHE
 def set_cache(
     cache_key: str,
     response: Any,
@@ -2175,7 +2127,6 @@ def set_cache(
     except (sqlite3.Error, TypeError, ValueError):
         return False
 
-
 def get_cache(cache_key: str) -> Optional[Any]:
 
     if not cache_key:
@@ -2204,7 +2155,6 @@ def get_cache(cache_key: str) -> Optional[Any]:
 
     return deserialize_json(row["response"])
 
-
 def delete_expired_cache() -> int:
 
     now = utc_now()
@@ -2218,7 +2168,6 @@ def delete_expired_cache() -> int:
         """, (now,))
 
         return cursor.rowcount
-# DATABASE HEALTH CHECK
 def database_health_check() -> dict:
     """Check SQLite integrity and required tables."""
 
@@ -2259,7 +2208,6 @@ def database_health_check() -> dict:
             "status": "error",
             "message": str(exc)
         }
-# INITIALIZE ON IMPORT
 initialize_database()
 # ARHA ROLE SYSTEM + RECRUITER DEMO SUPPORT
 def ensure_user_role_schema() -> bool:
@@ -2292,7 +2240,6 @@ def ensure_user_role_schema() -> bool:
         """)
 
     return True
-
 
 def create_demo_user() -> dict:
     """
@@ -2346,10 +2293,8 @@ def create_demo_user() -> dict:
         "user": dict(row)
     }
 
-
 # Run role migration automatically on startup.
 ensure_user_role_schema()
-# STUDY TOOLS PERSISTENT HISTORY
 def save_study_history_item(
     user_id: int,
     mode: str,
@@ -2433,7 +2378,6 @@ def clear_study_history(user_id: int) -> bool:
         """)
         conn.execute("DELETE FROM study_history WHERE user_id = ?", (int(user_id),))
     return True
-# STUDY TOOLS PERSISTENT HISTORY
 def _ensure_study_history_table(conn) -> None:
     conn.execute("""
         CREATE TABLE IF NOT EXISTS study_history (

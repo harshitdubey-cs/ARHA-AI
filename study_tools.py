@@ -5,10 +5,8 @@ import os
 import re
 from typing import Any, Iterator
 
-
 class StudyToolsError(Exception):
     """Raised when a study-tool operation fails."""
-
 
 DEFAULT_GROQ_MODEL = os.getenv(
     "ARHA_GROQ_MODEL", "llama-3.3-70b-versatile"
@@ -21,7 +19,6 @@ VALID_LEVELS = {
 }
 
 VALID_DIFFICULTIES = {"easy", "medium", "hard", "GATE-level"}
-
 
 def _get_client(api_key: str | None = None):
     key = api_key or os.getenv("GROQ_API_KEY")
@@ -38,7 +35,6 @@ def _get_client(api_key: str | None = None):
             "Groq package is not installed. Install requirements.txt."
         ) from exc
 
-
 def _build_context_instruction(source_context: str | None) -> str:
     if source_context and source_context.strip():
         return f"""
@@ -53,7 +49,6 @@ STUDY MATERIAL:
         "Use reliable general academic knowledge. "
         "If a fact is uncertain, say so instead of inventing it."
     )
-
 
 def _chat(
     messages: list[dict[str, str]],
@@ -79,7 +74,6 @@ def _chat(
         raise
     except Exception as exc:
         raise StudyToolsError(f"Groq request failed: {exc}") from exc
-
 
 def stream_text(
     prompt: str,
@@ -113,7 +107,6 @@ def stream_text(
 
     except Exception as exc:
         raise StudyToolsError(f"Groq streaming request failed: {exc}") from exc
-
 
 def explain_topic(
     topic: str,
@@ -159,7 +152,6 @@ Teaching requirements:
         max_tokens=3000,
     )
 
-
 def stream_explanation(
     topic: str,
     level: str = "beginner",
@@ -196,7 +188,6 @@ mention common mistakes and end with a recap.
         max_tokens=3000,
     )
 
-
 def _extract_json(text: str) -> dict:
     cleaned = text.strip()
     cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
@@ -217,7 +208,6 @@ def _extract_json(text: str) -> dict:
     if not isinstance(result, dict):
         raise StudyToolsError("AI response must be a JSON object.")
     return result
-
 
 def generate_mcqs(
     subject: str,
@@ -339,7 +329,6 @@ Return ONLY valid JSON:
         result["answer_key"] = answer_key
 
     return result
-
 
 def generate_subject_questions(
     subject: str,

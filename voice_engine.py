@@ -6,7 +6,6 @@ import re
 import tempfile
 from io import BytesIO
 
-
 def transcribe_audio(audio_bytes: bytes, filename: str = "query.wav") -> str:
     """Convert recorded user audio into text using Groq Whisper API."""
     import chat_engine
@@ -27,7 +26,6 @@ def transcribe_audio(audio_bytes: bytes, filename: str = "query.wav") -> str:
         raise ValueError("Could not detect speech in the audio.")
     return text
 
-
 async def _edge_tts_bytes(text: str, voice: str) -> bytes:
     import edge_tts
 
@@ -37,7 +35,6 @@ async def _edge_tts_bytes(text: str, voice: str) -> bytes:
         if chunk["type"] == "audio":
             audio_data.extend(chunk["data"])
     return bytes(audio_data)
-
 
 def text_to_speech(text: str, lang: str = "hi") -> tuple[bytes, str]:
     """

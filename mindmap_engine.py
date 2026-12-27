@@ -4,7 +4,6 @@ import json
 import re
 from typing import Any
 
-
 def generate_mermaid_mindmap(topic: str, context: str | None = None) -> str:
     """Generate clean Mermaid.js mindmap syntax for a topic or PDF context."""
     import chat_engine
@@ -37,7 +36,6 @@ STRICT MERMAID SYNTAX RULES:
         cleaned = f"mindmap\n  root(({re.sub(r'[^a-zA-Z0-9 ]', '', topic)[:30]}))\n    Key Concepts\n    Applications"
 
     return cleaned
-
 
 def generate_visual_slides(topic: str, language: str = "Hinglish") -> list[dict[str, str]]:
     """

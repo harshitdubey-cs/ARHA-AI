@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 from typing import Any, Iterator, Optional, Sequence
-# CONFIGURATION
 DEFAULT_CHAT_MODEL = os.getenv(
     "ARHA_CHAT_MODEL",
     "llama-3.3-70b-versatile"
@@ -25,18 +24,14 @@ Your responsibilities:
 7. Use the language requested by the user.
 8. Be helpful, professional and concise unless detail is requested.
 """
-# CUSTOM EXCEPTIONS
 class ChatEngineError(Exception):
     """Raised when the ARHA chat engine encounters an error."""
-
 
 class APIKeyError(ChatEngineError):
     """Raised when the required API key is missing."""
 
-
 class ChatHistoryError(ChatEngineError):
     """Raised when chat history operations fail."""
-# API CONFIGURATION
 def get_groq_api_key(
     api_key: Optional[str] = None
 ) -> str:
@@ -65,7 +60,6 @@ def get_groq_api_key(
 
     return str(key).strip()
 
-
 def get_chat_model(
     model: Optional[str] = None
 ) -> str:
@@ -81,7 +75,6 @@ def get_chat_model(
         )
 
     return selected_model
-
 
 def get_groq_client(
     api_key: Optional[str] = None
@@ -108,7 +101,6 @@ def get_groq_client(
         raise ChatEngineError(
             f"Could not initialize Groq client: {exc}"
         ) from exc
-# MESSAGE VALIDATION
 def _validate_message(
     message: str
 ) -> str:
@@ -123,7 +115,6 @@ def _validate_message(
         raise ValueError("Message cannot be empty.")
 
     return cleaned
-
 
 def _normalize_history(
     history: Optional[Sequence[dict]],
@@ -167,7 +158,6 @@ def _normalize_history(
         })
 
     return normalized
-# STREAMING CORE
 def stream_text(
     messages: Sequence[dict],
     api_key: Optional[str] = None,
@@ -225,7 +215,6 @@ def stream_text(
         raise ChatEngineError(
             f"AI response generation failed: {exc}"
         ) from exc
-# DATABASE HELPERS
 def _get_db_manager():
     """Load database module lazily."""
 
@@ -237,7 +226,6 @@ def _get_db_manager():
         raise ChatHistoryError(
             "db_manager.py could not be imported."
         ) from exc
-
 
 def create_normal_chat_session(
     user_id: int,
@@ -261,7 +249,6 @@ def create_normal_chat_session(
             f"Could not create chat session: {exc}"
         ) from exc
 
-
 def get_normal_chat_history(
     user_id: int,
     session_id: int
@@ -280,7 +267,6 @@ def get_normal_chat_history(
         raise ChatHistoryError(
             f"Could not load normal chat history: {exc}"
         ) from exc
-
 
 def get_pdf_chat_history(
     user_id: int,
@@ -302,7 +288,6 @@ def get_pdf_chat_history(
         raise ChatHistoryError(
             f"Could not load PDF chat history: {exc}"
         ) from exc
-# NORMAL AI CHAT
 def stream_normal_chat(
     user_id: int,
     session_id: int,
@@ -411,7 +396,6 @@ def stream_normal_chat(
                 "AI response was generated, but saving it "
                 f"to chat history failed: {exc}"
             ) from exc
-# PDF CHAT - RETRIEVAL
 def prepare_pdf_chat_question(
     user_id: int,
     workspace_id: int,
@@ -464,7 +448,6 @@ def prepare_pdf_chat_question(
         raise ChatEngineError(
             f"PDF retrieval failed: {exc}"
         ) from exc
-# PDF CHAT - STREAMING ANSWER
 def stream_pdf_chat_answer(
     user_id: int,
     workspace_id: int,
@@ -557,7 +540,6 @@ def stream_pdf_chat_answer(
                 "AI answer was generated, but saving it "
                 f"to PDF history failed: {exc}"
             ) from exc
-# NON-STREAMING UTILITY
 def generate_response(
     question: str,
     system_prompt: str = SYSTEM_PROMPT,
@@ -603,7 +585,6 @@ def generate_response(
         response.append(token)
 
     return "".join(response).strip()
-# ENGINE HEALTH CHECK
 def chat_engine_health_check() -> dict:
     """
     Check local configuration without making an API call.

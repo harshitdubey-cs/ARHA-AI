@@ -4,7 +4,6 @@ import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
-
 GROQ_PRIMARY_MODEL = "llama-3.3-70b-versatile"
 GROQ_SECONDARY_MODEL = "qwen-qwq-32b"
 GEMINI_MODEL = os.getenv("ARHA_VISION_MODEL", "gemini-2.5-flash")
@@ -22,7 +21,6 @@ def _call_groq(prompt: str, system_prompt: str, model: str) -> str:
         max_tokens=2048,
     )
 
-
 def _call_gemini(prompt: str, system_prompt: str) -> str:
     import rag_engine
     from google import genai
@@ -38,7 +36,6 @@ def _call_gemini(prompt: str, system_prompt: str) -> str:
         ),
     )
     return (response.text or "").strip()
-
 
 def run_supreme_council(
     question: str,
@@ -108,7 +105,6 @@ Provide ONLY the final synthesized verdict clearly formatted with bullet points 
         "final_verdict": final_verdict,
         "individual_responses": individual_responses,
     }
-
 
 def run_agent_debate(topic: str, language: str = "Hinglish") -> dict[str, str]:
     """

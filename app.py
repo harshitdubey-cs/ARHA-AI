@@ -17,7 +17,6 @@ def init_once():
     return True
 
 init_once()
-# 1. APP CONFIGURATION
 st.set_page_config(
     page_title="ARHA AI",
     page_icon="✦",
@@ -38,7 +37,6 @@ DEFAULTS = {
 for key, value in DEFAULTS.items():
     if key not in st.session_state:
         st.session_state[key] = value
-# 2. THEME AND UI
 def apply_theme():
 
     if st.session_state.theme == "dark":
@@ -145,29 +143,22 @@ def apply_theme():
         unsafe_allow_html=True
     )
 
-
 apply_theme()
-# 3. COMMON HELPERS AND PERMISSIONS
 def get_current_user():
     return st.session_state.user
 
-
 def get_current_user_id():
     return int(get_current_user()["id"])
-
 
 def get_role(user=None):
     user = user or get_current_user()
     return (user or {}).get("role", "user")
 
-
 def is_demo(user=None):
     return get_role(user) == "demo"
 
-
 def is_teacher_or_demo(user=None):
     return get_role(user) in ("teacher", "demo")
-
 
 def can_access_page(user, page):
 
@@ -186,7 +177,6 @@ def can_access_page(user, page):
             "Settings"
         )
 
-
 def require_permission(page):
 
     user = get_current_user()
@@ -195,7 +185,6 @@ def require_permission(page):
         st.error("You do not have permission to access this feature.")
         st.stop()
 
-
 def reset_user_workspace():
 
     st.session_state.chat_session_id = None
@@ -203,7 +192,6 @@ def reset_user_workspace():
     st.session_state.pdf_workspace_owner = None
     st.session_state.pdf_indexed = False
     st.session_state.active_page = "Dashboard"
-
 
 def safe_call(function, values):
 
@@ -227,13 +215,11 @@ def safe_call(function, values):
     }
 
     return function(**supported)
-# 4. AUTHENTICATION
 def complete_login(account):
 
     st.session_state.user = account
     reset_user_workspace()
     st.rerun()
-
 
 def process_login(identity, password, expected_role):
 
@@ -262,7 +248,6 @@ def process_login(identity, password, expected_role):
         return
 
     complete_login(account)
-
 
 def show_auth_screen():
 
@@ -405,7 +390,6 @@ def show_auth_screen():
                 st.error(
                     result.get("message", "Could not start demo.")
                 )
-# 5. CHAT MANAGEMENT
 def create_new_chat():
 
     session = chat_engine.create_normal_chat_session(
@@ -416,12 +400,10 @@ def create_new_chat():
     st.session_state.chat_session_id = str(session["session_id"])
     st.session_state.active_page = "AI Chat"
 
-
 def load_chat(session_id):
 
     st.session_state.chat_session_id = str(session_id)
     st.session_state.active_page = "AI Chat"
-
 
 def get_current_chat_history():
 
@@ -434,7 +416,6 @@ def get_current_chat_history():
         user_id=get_current_user_id(),
         session_id=session_id
     )
-
 
 def render_chat_history():
 
@@ -454,7 +435,6 @@ def render_chat_history():
 
         with st.chat_message(role):
             st.markdown(message)
-
 
 def show_ai_chat():
     import voice_engine
@@ -624,7 +604,6 @@ def show_ai_chat():
         except Exception as exc:
             st.error(f"ARHA could not complete your request: {exc}")
             print(traceback.format_exc())
-# 6. CONVERSATIONS
 def show_conversations():
 
     st.title("Conversations")
@@ -674,7 +653,6 @@ def show_conversations():
                             st.session_state.chat_session_id = None
 
                         st.rerun()
-# 7. PDF WORKSPACE
 def create_new_pdf_workspace():
 
     user_id = get_current_user_id()
@@ -702,14 +680,12 @@ def create_new_pdf_workspace():
 
     return workspace_id
 
-
 def load_pdf_workspace(workspace_id):
 
     st.session_state.pdf_workspace_id = int(workspace_id)
     st.session_state.pdf_workspace_owner = get_current_user_id()
     st.session_state.pdf_indexed = True
     st.session_state.active_page = "PDF Studio"
-
 
 def get_pdf_workspace():
     user_id = get_current_user_id()
@@ -725,7 +701,6 @@ def get_pdf_workspace():
             return st.session_state.pdf_workspace_id
 
     return create_new_pdf_workspace()
-
 
 def show_pdf_studio():
     import rag_engine
@@ -936,7 +911,6 @@ def show_pdf_studio():
                     "Check that the PDFs have been indexed."
                 )
                 print(traceback.format_exc())
-# 8. STUDY TOOLS
 def show_study_tools():
     import base64
     import io
@@ -1148,7 +1122,6 @@ def show_study_tools():
                 elif itype == "practice":
                     for q in idata:
                         st.write(f"**Q{q['id']}.** {q['question']}")
-# 9. STUDENT MANAGEMENT
 def show_student_management():
 
     require_permission("Student Management")
@@ -1297,7 +1270,6 @@ def show_student_management():
                     use_container_width=True,
                     hide_index=True
                 )
-# 10. COPY CHECKER
 def show_copy_checker():
     import exam_grader
 
@@ -1458,7 +1430,6 @@ def show_copy_checker():
         except Exception as exc:
             st.error(f"Evaluation failed: {exc}")
             print(traceback.format_exc())
-# 11. DASHBOARD
 def show_dashboard(user):
 
     st.title("Your Workspace")
@@ -1518,7 +1489,6 @@ def show_dashboard(user):
                         st.session_state.chat_session_id = None
 
                     st.rerun()
-# 13. SIDEBAR
 def show_sidebar(user):
 
     user_id = int(user["id"])
@@ -1666,7 +1636,6 @@ def show_sidebar(user):
             st.session_state.active_page = "Dashboard"
 
             st.rerun()
-# 12. SETTINGS
 def show_settings(user):
 
     st.title("Settings")
@@ -1694,7 +1663,6 @@ def show_settings(user):
     st.write("Username:", user.get("username"))
     st.write("Email:", user.get("email"))
     st.write("Account Type:", get_role(user).title())
-# 14. MAIN ROUTER
 def main():
 
     user = st.session_state.user
@@ -1763,6 +1731,5 @@ def main():
     else:
         st.session_state.active_page = "Dashboard"
         st.rerun()
-# 15. START APPLICATION
 if __name__ == "__main__":
     main()

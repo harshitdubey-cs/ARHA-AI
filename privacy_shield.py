@@ -1,6 +1,5 @@
 import re
 
-
 PII_PATTERNS = [
     # Indian Aadhaar Number (12 digits with optional spaces/hyphens)
     (re.compile(r"\b[2-9]{1}[0-9]{3}[\s-]?[0-9]{4}[\s-]?[0-9]{4}\b"), "[REDACTED_AADHAAR]"),
@@ -13,7 +12,6 @@ PII_PATTERNS = [
     # Credit / Debit Card Numbers (13 to 16 digits)
     (re.compile(r"\b(?:\d{4}[\s-]?){3}\d{1,4}\b"), "[REDACTED_CARD]"),
 ]
-
 
 def redact_pii(text: str, enabled: bool = True) -> tuple[str, dict[str, int]]:
     """
