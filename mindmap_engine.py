@@ -1,9 +1,3 @@
-"""ARHA - Visual Mind-Map & Slide Explainer Engine.
-
-Generates clean Mermaid.js mind maps and 4-slide visual breakdowns
-with zero heavy local dependencies.
-"""
-
 from __future__ import annotations
 
 import json

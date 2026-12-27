@@ -1,10 +1,3 @@
-
-"""ARHA - AI Study Tools.
-
-Provides multi-level explanations, MCQ generation and subject questions
-through the Groq API.
-"""
-
 from __future__ import annotations
 
 import json

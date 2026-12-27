@@ -1,24 +1,3 @@
-
-"""
-ARHA - RAG Engine
------------------
-Features:
-1. Multiple PDF extraction using PyMuPDF
-2. Page-level metadata preservation
-3. Intelligent text chunking
-4. Google Gemini API embeddings
-5. FAISS vector indexing
-6. Similarity-based retrieval
-7. Source and page citations
-8. PDF page rendering with text highlighting
-
-IMPORTANT:
-- Embeddings are generated through Google's API.
-- No local HuggingFace or PyTorch embedding model.
-- Similarity percentages are retrieval scores,
-  NOT calibrated probabilities.
-"""
-
 import os
 import hashlib
 from io import BytesIO
@@ -34,12 +13,7 @@ from langchain_community.vectorstores import FAISS
 from langchain_community.vectorstores.utils import DistanceStrategy
 
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-
-
-# --------------------------------------------------
 # CONFIGURATION
-# --------------------------------------------------
-
 EMBEDDING_MODEL = "models/gemini-embedding-001"
 
 DEFAULT_CHUNK_SIZE = 1000
@@ -51,12 +25,7 @@ DEFAULT_TOP_K = 4
 DEFAULT_MIN_SIMILARITY = 0.35
 
 MAX_PDF_SIZE_MB = 25
-
-
-# --------------------------------------------------
 # API KEY RESOLUTION
-# --------------------------------------------------
-
 def resolve_google_api_key(
     api_key: Optional[str] = None
 ) -> str:
@@ -102,12 +71,7 @@ def resolve_google_api_key(
         "Add GOOGLE_API_KEY to your environment "
         "or Streamlit secrets."
     )
-
-
-# --------------------------------------------------
 # EMBEDDING INITIALIZATION
-# --------------------------------------------------
-
 def get_embeddings(
     api_key: Optional[str] = None
 ) -> GoogleGenerativeAIEmbeddings:
@@ -123,12 +87,7 @@ def get_embeddings(
         model=EMBEDDING_MODEL,
         google_api_key=google_key
     )
-
-
-# --------------------------------------------------
 # PDF VALIDATION
-# --------------------------------------------------
-
 def validate_pdf(
     filename: str,
     pdf_bytes: bytes
@@ -157,12 +116,7 @@ def validate_pdf(
         raise ValueError(
             f"{filename}: Invalid PDF file."
         )
-
-
-# --------------------------------------------------
 # PDF EXTRACTION
-# --------------------------------------------------
-
 def extract_pdf_documents(
     pdf_files: Sequence[tuple[str, bytes]]
 ) -> tuple[list[Document], dict]:
@@ -278,12 +232,7 @@ def extract_pdf_documents(
         )
 
     return documents, stats
-
-
-# --------------------------------------------------
 # TEXT CHUNKING
-# --------------------------------------------------
-
 def split_documents(
     documents: Sequence[Document],
     chunk_size: int = DEFAULT_CHUNK_SIZE,
@@ -339,12 +288,7 @@ def split_documents(
         )
 
     return chunks
-
-
-# --------------------------------------------------
 # BUILD FAISS VECTOR DATABASE
-# --------------------------------------------------
-
 def build_vector_store(
     pdf_files: Sequence[tuple[str, bytes]],
     api_key: Optional[str] = None,
@@ -361,23 +305,15 @@ def build_vector_store(
     Returns:
         vector_store, indexing_stats
     """
-
-    # Step 1: Extract PDF text
     documents, extraction_stats = (
         extract_pdf_documents(pdf_files)
     )
-
-    # Step 2: Split text into chunks
     chunks = split_documents(
         documents,
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap
     )
-
-    # Step 3: Initialize API embeddings
     embeddings = get_embeddings(api_key)
-
-    # Step 4: Build normalized FAISS index
     vector_store = FAISS.from_documents(
         documents=chunks,
         embedding=embeddings,
@@ -397,12 +333,7 @@ def build_vector_store(
     }
 
     return vector_store, stats
-
-
-# --------------------------------------------------
 # COSINE SIMILARITY CONVERSION
-# --------------------------------------------------
-
 def l2_distance_to_cosine(
     squared_l2_distance: float
 ) -> float:
@@ -442,12 +373,7 @@ def similarity_percentage(
         * 100,
         2
     )
-
-
-# --------------------------------------------------
 # RETRIEVE RELEVANT PDF CHUNKS
-# --------------------------------------------------
-
 def retrieve_relevant_chunks(
     vector_store: FAISS,
     question: str,
@@ -570,12 +496,7 @@ Content:
             else "No sufficiently relevant PDF context found."
         )
     }
-
-
-# --------------------------------------------------
 # FORMAT CITATIONS
-# --------------------------------------------------
-
 def format_citations(
     matches: Sequence[dict]
 ) -> list[dict]:
@@ -610,12 +531,7 @@ def format_citations(
         })
 
     return citations
-
-
-# --------------------------------------------------
 # RENDER PDF PAGE WITH HIGHLIGHT
-# --------------------------------------------------
-
 def render_pdf_page(
     pdf_bytes: bytes,
     page_number: int,
@@ -703,12 +619,7 @@ def render_pdf_page(
 
     finally:
         pdf_document.close()
-
-
-# --------------------------------------------------
 # DOCUMENT FINGERPRINT
-# --------------------------------------------------
-
 def calculate_document_fingerprint(
     pdf_files: Sequence[tuple[str, bytes]],
     chunk_size: int = DEFAULT_CHUNK_SIZE,
@@ -751,12 +662,7 @@ def calculate_document_fingerprint(
     )
 
     return hasher.hexdigest()
-
-
-# --------------------------------------------------
 # ENGINE HEALTH CHECK
-# --------------------------------------------------
-
 def rag_health_check() -> dict:
     """Check local RAG dependencies."""
 
@@ -777,10 +683,7 @@ def rag_health_check() -> dict:
             "status": "error",
             "message": str(exc)
         }
-# --------------------------------------------------
 # PERSISTENT PDF WORKSPACE INTEGRATION
-# --------------------------------------------------
-
 def _get_pdf_workspace_paths(
     user_id: int,
     workspace_id: int

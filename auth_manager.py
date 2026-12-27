@@ -1,4 +1,3 @@
-
 import os
 import sqlite3
 from typing import Optional
@@ -6,11 +5,7 @@ from typing import Optional
 import db_manager
 import secrets
 import uuid
-
-# --------------------------------------------------
 # ROLE CONFIGURATION
-# --------------------------------------------------
-
 def _get_teacher_emails() -> set[str]:
     """
     Teacher accounts are controlled internally.
@@ -23,12 +18,7 @@ def _get_teacher_emails() -> set[str]:
         for email in raw.split(",")
         if email.strip()
     }
-
-
-# --------------------------------------------------
 # DATABASE MIGRATION
-# --------------------------------------------------
-
 def ensure_auth_schema() -> None:
     """
     Safely adds the role column to existing users table.
@@ -56,12 +46,7 @@ def ensure_auth_schema() -> None:
             WHERE role IS NULL
                OR role NOT IN ('user', 'teacher', 'demo')
         """)
-
-
-# --------------------------------------------------
 # INTERNAL USER HELPERS
-# --------------------------------------------------
-
 def _get_user_by_email(email: str) -> Optional[dict]:
     email = email.strip().lower()
 
@@ -99,12 +84,7 @@ def _apply_teacher_allowlist(email: str) -> None:
             SET role = 'teacher'
             WHERE email = ?
         """, (email.strip().lower(),))
-
-
-# --------------------------------------------------
 # REGISTRATION
-# --------------------------------------------------
-
 def register_account(
     username: str,
     email: str,
@@ -151,12 +131,7 @@ def register_account(
         "success": True,
         "message": "Account created successfully."
     }
-
-
-# --------------------------------------------------
 # LOGIN
-# --------------------------------------------------
-
 def login_user(
     username_or_email: str,
     password: str
@@ -199,12 +174,7 @@ def login_user(
         "message": "Login successful.",
         "user": user
     }
-
-
-# --------------------------------------------------
 # CURRENT USER
-# --------------------------------------------------
-
 def get_user(user_id: int) -> Optional[dict]:
     ensure_auth_schema()
 
@@ -226,12 +196,7 @@ def get_user(user_id: int) -> Optional[dict]:
         "created_at": row["created_at"],
         "role": row["role"] or "user",
     }
-
-
-# --------------------------------------------------
 # PERMISSION CHECKS
-# --------------------------------------------------
-
 def is_teacher(user: Optional[dict]) -> bool:
     if not user:
         return False
@@ -256,12 +221,7 @@ def can_access_page(
         return is_teacher(user)
 
     return True
-
-
-# --------------------------------------------------
 # LOGOUT
-# --------------------------------------------------
-
 def logout_user() -> None:
     """
     Clears authentication-related Streamlit session data.
@@ -271,12 +231,7 @@ def logout_user() -> None:
 
     st.session_state.user = None
     st.session_state.active_page = "Dashboard"
-
-
-# --------------------------------------------------
 # HEALTH CHECK
-# --------------------------------------------------
-
 def auth_health_check() -> dict:
     try:
         ensure_auth_schema()
@@ -297,11 +252,7 @@ def auth_health_check() -> dict:
 
 # Run safe migration when module is imported.
 ensure_auth_schema()
-
-# ==========================================================
 # ARHA RECRUITER DEMO - ROLE & ACCESS CONTROL
-# ==========================================================
-
 def is_demo(user: Optional[dict]) -> bool:
     """Check whether the current account is a recruiter demo."""
     return bool(user and user.get("role") == "demo")

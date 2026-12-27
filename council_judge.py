@@ -1,9 +1,3 @@
-"""ARHA - Multi-Model Supreme Council & Debate Engine.
-
-Runs multiple distinct LLMs in parallel using ThreadPoolExecutor and
-synthesizes a verified final verdict through a Supreme Judge prompt.
-"""
-
 from __future__ import annotations
 
 import os

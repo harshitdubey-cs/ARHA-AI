@@ -1,41 +1,8 @@
-
-"""
-ARHA - Central Chat Engine
---------------------------
-Responsibilities:
-1. Groq-powered AI chat
-2. Token-by-token response streaming
-3. Persistent normal chat history
-4. PDF-grounded chat using RAG
-5. Persistent PDF chat history
-6. Configurable AI model and generation settings
-
-Architecture:
-    Streamlit UI
-        |
-        v
-    chat_engine.py
-        |
-        +---- db_manager.py
-        |
-        +---- rag_engine.py
-        |
-        +---- Groq API
-
-No automatic paid-model fallback.
-No API call is made until a chat function is called.
-"""
-
 from __future__ import annotations
 
 import os
 from typing import Any, Iterator, Optional, Sequence
-
-
-# ==================================================
 # CONFIGURATION
-# ==================================================
-
 DEFAULT_CHAT_MODEL = os.getenv(
     "ARHA_CHAT_MODEL",
     "llama-3.3-70b-versatile"
@@ -58,12 +25,7 @@ Your responsibilities:
 7. Use the language requested by the user.
 8. Be helpful, professional and concise unless detail is requested.
 """
-
-
-# ==================================================
 # CUSTOM EXCEPTIONS
-# ==================================================
-
 class ChatEngineError(Exception):
     """Raised when the ARHA chat engine encounters an error."""
 
@@ -74,12 +36,7 @@ class APIKeyError(ChatEngineError):
 
 class ChatHistoryError(ChatEngineError):
     """Raised when chat history operations fail."""
-
-
-# ==================================================
 # API CONFIGURATION
-# ==================================================
-
 def get_groq_api_key(
     api_key: Optional[str] = None
 ) -> str:
@@ -151,12 +108,7 @@ def get_groq_client(
         raise ChatEngineError(
             f"Could not initialize Groq client: {exc}"
         ) from exc
-
-
-# ==================================================
 # MESSAGE VALIDATION
-# ==================================================
-
 def _validate_message(
     message: str
 ) -> str:
@@ -215,12 +167,7 @@ def _normalize_history(
         })
 
     return normalized
-
-
-# ==================================================
 # STREAMING CORE
-# ==================================================
-
 def stream_text(
     messages: Sequence[dict],
     api_key: Optional[str] = None,
@@ -278,12 +225,7 @@ def stream_text(
         raise ChatEngineError(
             f"AI response generation failed: {exc}"
         ) from exc
-
-
-# ==================================================
 # DATABASE HELPERS
-# ==================================================
-
 def _get_db_manager():
     """Load database module lazily."""
 
@@ -360,12 +302,7 @@ def get_pdf_chat_history(
         raise ChatHistoryError(
             f"Could not load PDF chat history: {exc}"
         ) from exc
-
-
-# ==================================================
 # NORMAL AI CHAT
-# ==================================================
-
 def stream_normal_chat(
     user_id: int,
     session_id: int,
@@ -474,12 +411,7 @@ def stream_normal_chat(
                 "AI response was generated, but saving it "
                 f"to chat history failed: {exc}"
             ) from exc
-
-
-# ==================================================
 # PDF CHAT - RETRIEVAL
-# ==================================================
-
 def prepare_pdf_chat_question(
     user_id: int,
     workspace_id: int,
@@ -532,12 +464,7 @@ def prepare_pdf_chat_question(
         raise ChatEngineError(
             f"PDF retrieval failed: {exc}"
         ) from exc
-
-
-# ==================================================
 # PDF CHAT - STREAMING ANSWER
-# ==================================================
-
 def stream_pdf_chat_answer(
     user_id: int,
     workspace_id: int,
@@ -630,12 +557,7 @@ def stream_pdf_chat_answer(
                 "AI answer was generated, but saving it "
                 f"to PDF history failed: {exc}"
             ) from exc
-
-
-# ==================================================
 # NON-STREAMING UTILITY
-# ==================================================
-
 def generate_response(
     question: str,
     system_prompt: str = SYSTEM_PROMPT,
@@ -681,12 +603,7 @@ def generate_response(
         response.append(token)
 
     return "".join(response).strip()
-
-
-# ==================================================
 # ENGINE HEALTH CHECK
-# ==================================================
-
 def chat_engine_health_check() -> dict:
     """
     Check local configuration without making an API call.

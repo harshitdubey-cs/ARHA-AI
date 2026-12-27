@@ -1,10 +1,3 @@
-
-"""ARHA - AI Exam Grader.
-
-Uses Gemini Vision to evaluate handwritten or scanned answer sheets.
-No API call is made until a grading function is called.
-"""
-
 from __future__ import annotations
 
 import json
@@ -443,8 +436,6 @@ def grade_and_save_submission(
 
     if not file_name or not file_name.strip():
         raise GradingError("Answer-sheet file name is required.")
-
-    # Step 1: Perform normal Gemini grading.
     grading_result = grade_submission(
         file_bytes=file_bytes,
         file_type=file_type,
@@ -454,8 +445,6 @@ def grade_and_save_submission(
         model=model,
         teacher_instructions=teacher_instructions,
     )
-
-    # Step 2: Save the result to the ARHA database.
     try:
         import db_manager
 
@@ -477,8 +466,6 @@ def grade_and_save_submission(
             "Answer sheet was graded, but saving the result to "
             f"ARHA history failed: {exc}"
         ) from exc
-
-    # Step 3: Return grading result with its database record details.
     final_result = dict(grading_result)
     final_result["grading_record"] = saved_record
 

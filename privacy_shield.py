@@ -1,9 +1,3 @@
-"""ARHA - Privacy Shield (Local PII Auto-Redaction).
-
-Masks sensitive Indian & global personally identifiable information (PII)
-locally via Regex before text is transmitted to external LLM APIs.
-"""
-
 import re
 
 

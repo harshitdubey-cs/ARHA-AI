@@ -1,5 +1,3 @@
-"""ARHA - Thread-Safe Voice-to-Voice Engine."""
-
 from __future__ import annotations
 
 import asyncio
@@ -52,8 +50,6 @@ def text_to_speech(text: str, lang: str = "hi") -> tuple[bytes, str]:
         cleaned = "Slide explanation ready."
 
     spoken_text = cleaned[:1000]
-
-    # Layer 1: Google TTS (Synchronous & reliable inside Streamlit threads)
     try:
         from gtts import gTTS
 
@@ -66,8 +62,6 @@ def text_to_speech(text: str, lang: str = "hi") -> tuple[bytes, str]:
             return data, "audio/mp3"
     except Exception as e1:
         print("gTTS failed:", e1)
-
-    # Layer 2: Microsoft Edge Neural TTS
     try:
         voice = "hi-IN-SwaraNeural" if lang == "hi" else "en-IN-NeerjaNeural"
         loop = asyncio.new_event_loop()
@@ -79,8 +73,6 @@ def text_to_speech(text: str, lang: str = "hi") -> tuple[bytes, str]:
             return audio, "audio/mp3"
     except Exception as e2:
         print("Edge-TTS failed:", e2)
-
-    # Layer 3: Offline Windows SAPI5 TTS with COM thread initialization
     try:
         import pyttsx3
         try:
