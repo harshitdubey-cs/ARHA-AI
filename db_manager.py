@@ -2440,3 +2440,19 @@ def clear_study_history(user_id: int) -> bool:
         _ensure_study_history_table(conn)
         conn.execute("DELETE FROM study_history WHERE user_id = ?", (int(user_id),))
     return True
+def delete_pdf_workspace(user_id: int, workspace_id: int) -> bool:
+    with get_connection() as conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute(
+            "DELETE FROM pdf_chat_messages WHERE workspace_id = ? AND user_id = ?",
+            (int(workspace_id), int(user_id))
+        )
+        conn.execute(
+            "DELETE FROM pdf_documents WHERE workspace_id = ? AND user_id = ?",
+            (int(workspace_id), int(user_id))
+        )
+        cur = conn.execute(
+            "DELETE FROM pdf_workspaces WHERE id = ? AND user_id = ?",
+            (int(workspace_id), int(user_id))
+        )
+    return cur.rowcount > 0
