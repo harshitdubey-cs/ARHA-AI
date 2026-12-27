@@ -795,26 +795,21 @@ def show_pdf_studio():
                     if cites:
                         st.caption("Sources: " + " | ".join(c.get("label", "") for c in cites))
 
-    question = st.text_area(
-        "Ask a question about your uploaded documents",
-        placeholder=(
-            "Example: Explain the main concepts in this PDF."
-        ),
-        key="pdf_question"
-    )
+    with st.form("pdf_ask_form", clear_on_submit=True):
+        question = st.text_area(
+            "Ask a question about your uploaded documents",
+            placeholder="Example: Explain the main concepts in this PDF."
+        )
+        ask_submitted = st.form_submit_button("Ask ARHA about PDF", type="primary", use_container_width=True)
 
-    if st.button("Ask ARHA about PDF", use_container_width=True):
-
+    if ask_submitted:
         if workspace_id is None:
             st.warning("Upload and process at least one PDF first.")
         elif not question.strip():
             st.warning("Enter a question first.")
         else:
-
             try:
-
                 with st.spinner("Searching your PDF workspace..."):
-
                     prepared = chat_engine.prepare_pdf_chat_question(
                         user_id=user_id,
                         workspace_id=workspace_id,
@@ -822,7 +817,6 @@ def show_pdf_studio():
                     )
 
                 with st.chat_message("assistant"):
-
                     st.write_stream(
                         chat_engine.stream_pdf_chat_answer(
                             user_id=user_id,
@@ -832,11 +826,8 @@ def show_pdf_studio():
                     )
                 st.rerun()
 
-            except Exception:
-                st.error(
-                    "Could not answer the PDF question. "
-                    "Make sure your documents have been processed."
-                )
+            except Exception as exc:
+                st.error(f"Could not answer the PDF question: {exc}")
                 print(traceback.format_exc())
 
     st.divider()

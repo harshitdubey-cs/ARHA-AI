@@ -13,6 +13,8 @@ from langchain_community.vectorstores import FAISS
 from langchain_community.vectorstores.utils import DistanceStrategy
 
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
+
+
 EMBEDDING_MODEL = "models/gemini-embedding-001"
 
 DEFAULT_CHUNK_SIZE = 1800
@@ -69,6 +71,11 @@ def resolve_google_api_key(
         "Add GOOGLE_API_KEY to your environment "
         "or Streamlit secrets."
     )
+import functools
+
+@functools.lru_cache(maxsize=2)
+
+
 def get_embeddings(
     api_key: Optional[str] = None
 ) -> GoogleGenerativeAIEmbeddings:
