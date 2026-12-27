@@ -2456,3 +2456,27 @@ def delete_pdf_workspace(user_id: int, workspace_id: int) -> bool:
             (int(workspace_id), int(user_id))
         )
     return cur.rowcount > 0
+def delete_pdf_workspace(user_id: int, workspace_id: int) -> bool:
+    with get_connection() as conn:
+        conn.execute("PRAGMA foreign_keys = ON")
+
+        # Verify ownership first
+        owner = conn.execute(
+            "SELECT id FROM pdf_workspaces WHERE id = ? AND user_id = ?",
+            (int(workspace_id), int(user_id))
+        ).fetchone()
+        if not owner:
+            return False
+
+        # Safely clean child tables regardless of whether they have user_id column
+        for tbl in ("pdf_chat_messages", "pdf_chunks", "pdf_documents"):
+            try:
+                conn.execute(f"DELETE FROM {tbl} WHERE workspace_id = ?", (int(workspace_id),))
+            except Exception:
+                pass
+
+        cur = conn.execute(
+            "DELETE FROM pdf_workspaces WHERE id = ? AND user_id = ?",
+            (int(workspace_id), int(user_id))
+        )
+    return cur.rowcount > 0
