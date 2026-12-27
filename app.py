@@ -770,11 +770,10 @@ def show_pdf_studio():
                 st.success("PDF processing completed.")
                 st.rerun()
 
-            except Exception:
-                st.error(
-                    "PDF processing failed. Check your embedding API "
-                    "configuration and PDF file."
-                )
+            except Exception as exc:
+                st.error(f"PDF processing error: {exc}")
+                print(traceback.format_exc())
+
                 print(traceback.format_exc())
 
     st.divider()
