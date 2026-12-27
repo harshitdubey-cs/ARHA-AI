@@ -1577,16 +1577,36 @@ def show_sidebar(user):
                 ws_id = ws["id"]
                 ws_title = ws.get("title") or "PDF Workspace"
 
-                if len(ws_title) > 23:
-                    ws_title = ws_title[:23] + "..."
+                if len(ws_title) > 19:
+                    ws_title = ws_title[:19] + "..."
 
-                if st.button(
-                    f"📄 {ws_title}",
-                    key=f"side_ws_{ws_id}",
-                    use_container_width=True
-                ):
-                    load_pdf_workspace(ws_id)
-                    st.rerun()
+                c_ws, c_ws_del = st.columns([4.5, 1])
+                with c_ws:
+                    if st.button(
+                        f"📄 {ws_title}",
+                        key=f"side_ws_{ws_id}",
+                        use_container_width=True
+                    ):
+                        load_pdf_workspace(ws_id)
+                        st.rerun()
+                with c_ws_del:
+                    if st.button(
+                        "🗑️",
+                        key=f"del_ws_{ws_id}",
+                        use_container_width=True
+                    ):
+                        if hasattr(db_manager, "delete_pdf_workspace"):
+                            db_manager.delete_pdf_workspace(user_id=user_id, workspace_id=ws_id)
+                        else:
+                            with db_manager.get_connection() as conn:
+                                conn.execute(
+                                    "DELETE FROM pdf_workspaces WHERE id = ? AND user_id = ?",
+                                    (int(ws_id), int(user_id))
+                                )
+                        if st.session_state.pdf_workspace_id == ws_id:
+                            st.session_state.pdf_workspace_id = None
+                        st.rerun()
+
 
         st.divider()
 
