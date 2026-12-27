@@ -654,34 +654,13 @@ def show_conversations():
 
                         st.rerun()
 def create_new_pdf_workspace():
-
-    user_id = get_current_user_id()
-
-    workspace = db_manager.create_pdf_workspace(
-        user_id=user_id,
-        title="New PDF Workspace"
-    )
-
-    if isinstance(workspace, dict):
-        workspace_id = (
-            workspace.get("workspace_id")
-            or workspace.get("id")
-        )
-    else:
-        workspace_id = workspace
-
-    if workspace_id is None:
-        raise RuntimeError("Could not create PDF workspace.")
-
-    st.session_state.pdf_workspace_id = workspace_id
-    st.session_state.pdf_workspace_owner = user_id
+    st.session_state.pdf_workspace_id = None
+    st.session_state.pdf_workspace_owner = get_current_user_id()
     st.session_state.pdf_indexed = False
     st.session_state.active_page = "PDF Studio"
-
-    return workspace_id
+    return None
 
 def load_pdf_workspace(workspace_id):
-
     st.session_state.pdf_workspace_id = int(workspace_id)
     st.session_state.pdf_workspace_owner = get_current_user_id()
     st.session_state.pdf_indexed = True
@@ -699,8 +678,7 @@ def get_pdf_workspace():
         )
         if existing:
             return st.session_state.pdf_workspace_id
-
-    return create_new_pdf_workspace()
+    return None
 
 def show_pdf_studio():
     import rag_engine
@@ -713,17 +691,15 @@ def show_pdf_studio():
     )
 
     user_id = get_current_user_id()
+    workspace_id = get_pdf_workspace()
 
-    try:
-        workspace_id = get_pdf_workspace()
-    except Exception as error:
-        st.error("Could not create your PDF workspace.")
-        print("PDF WORKSPACE ERROR:", repr(error))
-        return
-
-    ws_info = db_manager.get_pdf_workspace(user_id, workspace_id) or {}
-    ws_title = ws_info.get("title", "New PDF Workspace")
-    ws_docs = ws_info.get("documents", [])
+    if workspace_id is not None:
+        ws_info = db_manager.get_pdf_workspace(user_id, workspace_id) or {}
+        ws_title = ws_info.get("title", "PDF Workspace")
+        ws_docs = ws_info.get("documents", [])
+    else:
+        ws_title = "New PDF Workspace"
+        ws_docs = []
 
     col_w1, col_w2, col_w3 = st.columns([4, 1, 1.3])
     with col_w1:
@@ -731,7 +707,7 @@ def show_pdf_studio():
         if ws_docs:
             st.caption("Indexed PDFs: " + ", ".join(d["original_name"] for d in ws_docs))
     with col_w2:
-        if st.button("✏️ Rename", key=f"ws_ren_btn_{workspace_id}", use_container_width=True):
+        if workspace_id is not None and st.button("✏️ Rename", key=f"ws_ren_btn_{workspace_id}", use_container_width=True):
             st.session_state[f"edit_ws_{workspace_id}"] = not st.session_state.get(f"edit_ws_{workspace_id}", False)
             st.rerun()
     with col_w3:
@@ -739,7 +715,7 @@ def show_pdf_studio():
             create_new_pdf_workspace()
             st.rerun()
 
-    if st.session_state.get(f"edit_ws_{workspace_id}", False):
+    if workspace_id is not None and st.session_state.get(f"edit_ws_{workspace_id}", False):
         with st.form(key=f"ws_ren_form_{workspace_id}"):
             new_ws_name = st.text_input("Workspace Name", value=ws_title)
             if st.form_submit_button("Save Name", use_container_width=True):
@@ -771,21 +747,26 @@ def show_pdf_studio():
                     "Extracting PDF text and creating searchable index..."
                 ):
 
+                    if workspace_id is None:
+                        auto_name = uploaded_files[0].name.rsplit(".", 1)[0][:40]
+                        ws = db_manager.create_pdf_workspace(
+                            user_id=user_id,
+                            title=auto_name or "PDF Workspace"
+                        )
+                        workspace_id = ws["id"] if isinstance(ws, dict) else int(ws)
+                        st.session_state.pdf_workspace_id = workspace_id
+                        st.session_state.pdf_workspace_owner = user_id
+
                     pdf_payload = [
                         (f.name, f.getvalue()) for f in uploaded_files
                     ]
-                    result = rag_engine.index_pdf_workspace(
+                    rag_engine.index_pdf_workspace(
                         user_id=user_id,
                         workspace_id=workspace_id,
                         pdf_files=pdf_payload
                     )
 
                 st.session_state.pdf_indexed = True
-
-                if ws_title in ("New PDF Workspace", "ARHA PDF Workspace") and uploaded_files:
-                    auto_name = uploaded_files[0].name.rsplit(".", 1)[0][:40]
-                    db_manager.update_pdf_workspace_title(user_id, workspace_id, auto_name)
-
                 st.success("PDF processing completed.")
                 st.rerun()
 
@@ -800,20 +781,20 @@ def show_pdf_studio():
 
     st.subheader("Ask or Discuss Your PDFs")
 
-    # Display persistent PDF conversation history
-    pdf_history = chat_engine.get_pdf_chat_history(
-        user_id=user_id,
-        workspace_id=workspace_id,
-        limit=100
-    )
-    for msg in pdf_history:
-        role = msg.get("role", "assistant")
-        if role in ("user", "assistant"):
-            with st.chat_message(role):
-                st.markdown(msg.get("message", ""))
-                cites = msg.get("metadata", {}).get("citations", [])
-                if cites:
-                    st.caption("Sources: " + " | ".join(c.get("label", "") for c in cites))
+    if workspace_id is not None:
+        pdf_history = chat_engine.get_pdf_chat_history(
+            user_id=user_id,
+            workspace_id=workspace_id,
+            limit=100
+        )
+        for msg in pdf_history:
+            role = msg.get("role", "assistant")
+            if role in ("user", "assistant"):
+                with st.chat_message(role):
+                    st.markdown(msg.get("message", ""))
+                    cites = msg.get("metadata", {}).get("citations", [])
+                    if cites:
+                        st.caption("Sources: " + " | ".join(c.get("label", "") for c in cites))
 
     question = st.text_area(
         "Ask a question about your uploaded documents",
@@ -825,9 +806,10 @@ def show_pdf_studio():
 
     if st.button("Ask ARHA about PDF", use_container_width=True):
 
-        if not question.strip():
+        if workspace_id is None:
+            st.warning("Upload and process at least one PDF first.")
+        elif not question.strip():
             st.warning("Enter a question first.")
-
         else:
 
             try:
@@ -882,7 +864,9 @@ def show_pdf_studio():
         use_container_width=True
     ):
 
-        if not comparison.strip():
+        if workspace_id is None:
+            st.warning("Upload and process at least one PDF first.")
+        elif not comparison.strip():
             st.warning("Enter comparison instructions.")
         else:
 
@@ -1573,16 +1557,31 @@ def show_sidebar(user):
                 session_id = str(session["session_id"])
                 title = session.get("title") or "New Conversation"
 
-                if len(title) > 23:
-                    title = title[:23] + "..."
+                if len(title) > 19:
+                    title = title[:19] + "..."
 
-                if st.button(
-                    f"💬 {title}",
-                    key=f"history_{session_id}",
-                    use_container_width=True
-                ):
-                    load_chat(session_id)
-                    st.rerun()
+                c_chat, c_del = st.columns([4.5, 1])
+                with c_chat:
+                    if st.button(
+                        f"💬 {title}",
+                        key=f"history_{session_id}",
+                        use_container_width=True
+                    ):
+                        load_chat(session_id)
+                        st.rerun()
+                with c_del:
+                    if st.button(
+                        "🗑️",
+                        key=f"del_chat_{session_id}",
+                        use_container_width=True
+                    ):
+                        db_manager.delete_chat_session(
+                            user_id=user_id,
+                            session_id=session_id
+                        )
+                        if st.session_state.chat_session_id == session_id:
+                            st.session_state.chat_session_id = None
+                        st.rerun()
 
         st.divider()
 
@@ -1603,16 +1602,31 @@ def show_sidebar(user):
                 ws_id = ws["id"]
                 ws_title = ws.get("title") or "PDF Workspace"
 
-                if len(ws_title) > 23:
-                    ws_title = ws_title[:23] + "..."
+                if len(ws_title) > 19:
+                    ws_title = ws_title[:19] + "..."
 
-                if st.button(
-                    f"📄 {ws_title}",
-                    key=f"side_ws_{ws_id}",
-                    use_container_width=True
-                ):
-                    load_pdf_workspace(ws_id)
-                    st.rerun()
+                c_ws, c_ws_del = st.columns([4.5, 1])
+                with c_ws:
+                    if st.button(
+                        f"📄 {ws_title}",
+                        key=f"side_ws_{ws_id}",
+                        use_container_width=True
+                    ):
+                        load_pdf_workspace(ws_id)
+                        st.rerun()
+                with c_ws_del:
+                    if st.button(
+                        "🗑️",
+                        key=f"del_ws_{ws_id}",
+                        use_container_width=True
+                    ):
+                        db_manager.delete_pdf_workspace(
+                            user_id=user_id,
+                            workspace_id=ws_id
+                        )
+                        if st.session_state.pdf_workspace_id == ws_id:
+                            st.session_state.pdf_workspace_id = None
+                        st.rerun()
 
         st.divider()
 
